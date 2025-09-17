@@ -9,7 +9,7 @@ global:
         password: "***REMOVED***"
     db:
       rootuser: "root"
-      rootpassword: &roopassword "5gmeta-plaform"
+      rootpassword: &rootpassword "5gmeta-plaform"
       username: "5gmeta-mec-platform"
       password: "5gmeta-mect-platfrom"
         
