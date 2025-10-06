@@ -31,8 +31,8 @@
     city: Blagnac
     latitude: "43.636398"
     longitude: "1.390600"
-    auth_username: "mec-akkodis"
-    auth_password: "mec-platform-2053"
+    auth_username: "username"
+    auth_password: ***REMOVED***
     cpu: "4"
     gpu: "false"
     memory: "16"
