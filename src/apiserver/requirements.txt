@@ -1,14 +1,15 @@
-connexion[swagger-ui,flask,uvicorn]
-python_dateutil
-setuptools
-swagger-ui-bundle
-sqlalchemy
-pymysql
-waitress
-cryptography
-werkzeug
-flask-sqlalchemy
-flask-marshmallow
-marshmallow-sqlalchemy
-pymysql
-sqlalchemy-utils
+# 5GMETA MEC Platform API server — runtime dependencies.
+# Pinned to compatible major versions; see requirements.lock for exact versions.
+connexion[swagger-ui,flask,uvicorn]>=3.1,<4
+Flask>=3.0,<4
+flask-sqlalchemy>=3.1,<4
+flask-marshmallow>=1.2,<2
+marshmallow-sqlalchemy>=1.0,<2
+SQLAlchemy>=2.0,<3
+PyMySQL>=1.1,<2
+sqlalchemy-utils>=0.41
+requests>=2.31,<3
+PyYAML>=6.0
+python-dateutil>=2.9,<3
+cryptography>=43,<46
+setuptools>=70

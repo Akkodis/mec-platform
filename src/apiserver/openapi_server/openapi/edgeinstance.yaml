@@ -1,12 +1,16 @@
 openapi: 3.0.3
 info:
   title: 5GMETA MEC Platform API server
-  description: |-
-    API to manage pipeline instances and instace types in a
-    5GMETA MEC Server. The Instance API has the scope to consent the request of a
+  description: 'API to manage pipeline instances and instance types in a
+
+    5GMETA MEC Server. The Instance API has the scope to consent to the request of a
+
     pipeline instance and receive the confirmation of the instance deployment.
-    An instance can be deleted, but not be modified or updated."
-#  termsOfService: http://swagger.io/terms/
+
+    An instance can be deleted, but not be modified or updated.
+
+
+    Authentication: requests are authenticated at the Apache APISIX gateway (Keycloak openid-connect). The API server trusts the gateway-forwarded identity; direct in-cluster access must be restricted to the gateway.'
   contact:
     name: 5GMETA
     email: 5gmeta@akkodis.com
@@ -23,9 +27,6 @@ servers:
 tags:
 - name: Types
   description: Operations about instance types
-#  externalDocs:
-#    description: Find out more
-#    url: http://swagger.io
 - name: Instances
   description: Operations about pipeline instances
 paths:
@@ -52,7 +53,7 @@ paths:
                 $ref: '#/components/schemas/InstanceType'
         400:
           description: Invalid instance type
-        402:
+        409:
           description: The instance type already exists
       x-openapi-router-controller: openapi_server.controllers.types_controller
     get:
@@ -66,7 +67,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InstanceType'
+                type: array
+                items:
+                  $ref: '#/components/schemas/InstanceType'
       x-openapi-router-controller: openapi_server.controllers.types_controller
   /types/{type_id}:
     get:
@@ -140,9 +143,9 @@ paths:
         200:
           description: Instance type successfully deleted
           content:
-            application/json:
+            text/plain:
               schema:
-                $ref: '#/components/schemas/InstanceType'
+                type: string
         400:
           description: Invalid instance type
         404:
@@ -171,9 +174,7 @@ paths:
         400:
           description: Invalid instance
         404:
-          description: The selected instance type is not available on this Edge server
-        405:
-          description: The selected datatype is not available on this Edge server
+          description: The selected instance type is not available on this Edge server; The selected datatype is not available on this Edge server
         501:
           description: There are no enough resources to deploy the instance
         502:
@@ -190,13 +191,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Instance'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Instance'
       x-openapi-router-controller: openapi_server.controllers.instances_controller
-
   /instances/{instance_id}:
     get:
       tags:
-      - instances
+      - Instances
       summary: Get a specific instance information
       operationId: get_instance
       parameters:
@@ -220,7 +222,7 @@ paths:
       x-openapi-router-controller: openapi_server.controllers.instances_controller
     delete:
       tags:
-      - instances
+      - Instances
       summary: Delete an instance
       operationId: delete_instance
       parameters:
@@ -234,15 +236,14 @@ paths:
         200:
           description: Instance successfully deleted
           content:
-            application/json:
+            text/plain:
               schema:
-                $ref: '#/components/schemas/Instance'
+                type: string
         400:
           description: Invalid instance
         404:
           description: Instance not found
       x-openapi-router-controller: openapi_server.controllers.instances_controller
-
   /dataflows:
     post:
       tags:
@@ -257,14 +258,13 @@ paths:
               $ref: '#/components/schemas/DataFlow'
         required: true
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
-            text/plain:
+            application/json:
               schema:
-                type: string
-                x-content-type: text/plain
-        "405":
+                type: object
+        '400':
           description: Bad Request
           content: {}
       x-openapi-router-controller: openapi_server.controllers.registration_api_controller
@@ -291,17 +291,16 @@ paths:
               $ref: '#/components/schemas/DataFlow'
         required: true
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
-            text/plain:
+            application/json:
               schema:
-                type: string
-                x-content-type: text/plain
-        "404":
+                type: object
+        '404':
           description: Not Found
           content: {}
-        "405":
+        '400':
           description: Bad Request
           content: {}
       x-openapi-router-controller: openapi_server.controllers.registration_api_controller
@@ -320,14 +319,13 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
-            text/plain:
+            application/json:
               schema:
-                type: string
-                x-content-type: text/plain
-        "404":
+                type: object
+        '404':
           description: Not Found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.registration_api_controller
@@ -425,7 +423,12 @@ components:
           type: string
         licenseGeolimit:
           type: string
-          enum: [local, edge, country, europe, world]
+          enum:
+          - local
+          - edge
+          - country
+          - europe
+          - world
     SourceLocationInfo:
       required:
       - locationQuadkey
@@ -481,25 +484,12 @@ components:
           type: string
         dataSubType:
           type: string
-
-  responses:
-    MaskError:
-      description: When any error occurs on mask
-      content: {}
-    ParseError:
-      description: When a mask can't be parsed
-      content: {}
-  securitySchemes:
-    auth:
-      type: oauth2
-      flows:
-        authorizationCode:
-          authorizationUrl: http://192.168.15.175:8080/auth/realms/5gmeta/protocol/openid-connect/auth
-          tokenUrl: http://192.168.15.175:8080/auth/realms/5gmeta/protocol/openid-connect/token
-          scopes:
-            write:pets: modify pets in your account
-            read:pets: read your pets
-#            uid: Unique identifier of the user accessing the service.
-      x-tokenInfoFunc: openapi_server.controllers.auth_controller.check_petstore_auth
-#      x-tokenInfoFunc: openapi_server.controllers.auth_controller.token_info
-#      x-scopeValidateFunc: openapi_server.controllers.auth_controller.validate_scope_petstore_auth
+    Error:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+        code:
+          type: integer

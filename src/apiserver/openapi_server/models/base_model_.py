@@ -1,6 +1,4 @@
 import pprint
-
-import six
 import typing
 
 from openapi_server import util
@@ -8,7 +6,7 @@ from openapi_server import util
 T = typing.TypeVar('T')
 
 
-class Model(object):
+class Model:
     # swaggerTypes: The key is attribute name and the
     # value is attribute type.
     swagger_types = {}
@@ -18,7 +16,7 @@ class Model(object):
     attribute_map = {}
 
     @classmethod
-    def from_dict(cls: typing.Type[T], dikt) -> T:
+    def from_dict(cls: type[T], dikt) -> T:
         """Returns the dict as a model"""
         return util.deserialize_model(dikt, cls)
 
@@ -29,7 +27,7 @@ class Model(object):
         """
         result = {}
 
-        for attr, _ in six.iteritems(self.swagger_types):
+        for attr, _ in self.swagger_types.items():
             value = getattr(self, attr)
             if isinstance(value, list):
                 result[attr] = list(map(

@@ -1,34 +1,46 @@
+"""Application and ORM setup.
+
+The Connexion app and SQLAlchemy/Marshmallow instances are created at import
+(the models depend on them), but **no database connection is opened at import
+time**. Database/table creation happens in :func:`init_db`, called at startup.
+SQL echo is disabled so query data is not logged in production.
+"""
 import os
+
 import connexion
-
-from flask_sqlalchemy import SQLAlchemy
 from flask_marshmallow import Marshmallow
-from sqlalchemy_utils import database_exists, create_database
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import URL
 
-# Create the Connexion application instance
 connexion_app = connexion.FlaskApp(__name__, specification_dir='../openapi/')
 app = connexion_app.app
 
-database = 'mysql+pymysql://root:' + os.getenv('db_root_password') + '@' + os.getenv("db_host") + '/' + os.getenv("db_name")
 
-# Check if the database exists, if not create it
-if not database_exists(database):
-    create_database(database)
+def _database_uri():
+    return URL.create(
+        "mysql+pymysql",
+        username=os.environ.get("db_user", "root"),
+        password=os.environ.get("db_root_password", ""),
+        host=os.environ.get("db_host", "localhost"),
+        database=os.environ.get("db_name", "instancedb"),
+    )
 
-# Configure the SQLAlchemy part of the app instance
-app.config['SQLALCHEMY_ECHO'] = True
-app.config['SQLALCHEMY_DATABASE_URI'] = database
+
+app.config['SQLALCHEMY_ECHO'] = False
+app.config['SQLALCHEMY_DATABASE_URI'] = _database_uri()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Create the SQLAlchemy db instance
 db = SQLAlchemy(app)
-
-# Initialize Marshmallow
 ma = Marshmallow(app)
 
-# Check if database's tables exists, if not create them
-with app.app_context():
-    if not db.inspect(db.engine).has_table("type") or not db.inspect(db.engine).has_table("instance"):
-        from openapi_server.models.instance_type import InstanceType
-        from openapi_server.models.instance import Instance
+
+def init_db():
+    """Create the database and tables if absent (called at startup)."""
+    from sqlalchemy_utils import create_database, database_exists
+    uri = app.config['SQLALCHEMY_DATABASE_URI']
+    if not database_exists(uri):
+        create_database(uri)
+    with app.app_context():
+        from openapi_server.models.instance import Instance  # noqa: F401
+        from openapi_server.models.instance_type import InstanceType  # noqa: F401
         db.create_all()
