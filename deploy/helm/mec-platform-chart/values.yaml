@@ -1,16 +1,29 @@
 global:
   mecplatform:
     hostname: akkodismec.francecentral.cloudapp.azure.com
-    borker:
-      username: "5gmeta-platform"
-      ***REMOVED***
-      admin:
-        username: "admin"
-        password: "change"
+    # Broker credentials: REQUIRED at install time, never commit values here.
+    # Provide via --set/--values or an external secret manager, e.g.:
+    #   helm install ... --set global.mecplatform.broker.username=... \
+    #     --set global.mecplatform.broker.password=... \
+    #     --set global.mecplatform.broker.adminUsername=... \
+    #     --set global.mecplatform.broker.adminPassword=...
+    broker:
+      username: ""
+      password: ""
+      adminUsername: ""
+      adminPassword: ""
   mariadb:
-    rootpassword: &rootpassword  ***REMOVED***
+    # REQUIRED at install time (see templates/mariadb-secret.yaml).
+    rootpassword: ""
     username: "root"
     database: "instancedb"
+
+# OSM orchestrator credentials consumed by the edge apiserver
+# (osm-user-secret). REQUIRED at install time, never commit values here.
+osm:
+  user: ""
+  password: ""
+  projectId: "admin"
 
 mariadb-operator:
   fullnameOverride: "mariadb-operator"

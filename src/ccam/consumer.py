@@ -31,20 +31,6 @@ bootstrap_port = "31090"
 registry_port =  "31081"
 dataflowapi_port = "443"
 
-# # Url to request a topic containing cits messages with subtype cam and with in the quadkey 123012301230123
-# # url = "https://"+platformaddress+':'+dataflowapi_port+'/dataflow-api/topics/cits/query?instance_type=large&quadkey=12022301011102'
-# url = "https://"+platformaddress+':'+dataflowapi_port+'/dataflow-api/topics/cits/query?instance_type=large&quadkey=0313331232'
-
-# print(requests.delete("https://"+platformaddress+':'+dataflowapi_port+'/dataflow-api/topics/5GMETA_1009_CITS_LARGE_7', headers=keycloak.get_header_with_token("5gmeta", "***REMOVED***")))
-# # time.sleep(100000)
-
-# # The request returns the generated topic
-# r = requests.post(url, headers=keycloak.get_header_with_token("5gmeta", "***REMOVED***"))
-# if r.status_code != 200:
-#     print(r.text)
-#     exit()
-# topic = r.text
-
 topic = input("Insert 5GMETA topic: ")
 
 c = AvroConsumer({

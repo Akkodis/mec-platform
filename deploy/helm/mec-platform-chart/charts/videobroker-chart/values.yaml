@@ -77,9 +77,15 @@ resources: {}
 
 env:
   - name: AMQP_USER
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: connection-user
   - name: AMQP_PASS
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: connection-password
   - name: AMQP_IP
     value: "message-broker.osm.svc.cluster.local"
   - name: AMQP_PORT

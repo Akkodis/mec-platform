@@ -9,7 +9,6 @@
       - "cits"
       - "image"
       - "video"
-    cloud_platform: "cloudplatform.francecentral.cloudapp.azure.com"
     southbound_host: "akkodismec.francecentral.cloudapp.azure.com" # Hostname for the communication with S&D
     northbound_host: "akkodismec.francecentral.cloudapp.azure.com" # Hostname for communication with the Cloud Platform
     tiles: # MEC tile coverage zoom: 6 - 18
@@ -31,14 +30,51 @@
     city: Blagnac
     latitude: "43.636398"
     longitude: "1.390600"
-    auth_username: "username"
-    auth_password: ***REMOVED***
+    # Credentials are NEVER committed. Export them in the environment before
+    # running this playbook (see the assert task below for the full list).
+    auth_username: "{{ lookup('ansible.builtin.env', 'PY5GMETA_USERNAME') }}"
+    auth_password: "{{ lookup('ansible.builtin.env', 'PY5GMETA_PASSWORD') }}"
+    auth_client_id: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLIENT_ID') | default('5gmeta_login', true) }}"
+    auth_client_secret: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLIENT_SECRET') }}"
+    broker_username: "{{ lookup('ansible.builtin.env', 'PY5GMETA_AMQP_USER') }}"
+    broker_password: "{{ lookup('ansible.builtin.env', 'PY5GMETA_AMQP_PASSWORD') }}"
+    broker_admin_username: "{{ lookup('ansible.builtin.env', 'PY5GMETA_ACTIVEMQ_WEB_USER') | default('admin', true) }}"
+    broker_admin_password: "{{ lookup('ansible.builtin.env', 'PY5GMETA_ACTIVEMQ_WEB_PASSWORD') }}"
+    mariadb_root_password: "{{ lookup('ansible.builtin.env', 'PY5GMETA_DB_ROOT_PASSWORD') }}"
+    osm_username: "{{ lookup('ansible.builtin.env', 'OSM_USER') }}"
+    osm_password: "{{ lookup('ansible.builtin.env', 'OSM_PASSWORD') }}"
+    osm_project_id: "{{ lookup('ansible.builtin.env', 'OSM_PROJECT_ID') | default('admin', true) }}"
+    cloud_db_username: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLOUD_DB_USER') }}"
+    cloud_db_password: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLOUD_DB_PASSWORD') }}"
+    cloud_db_ip: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLOUD_DB_IP') | default('10.2.0.5', true) }}"
+    cloud_db_port: "{{ lookup('ansible.builtin.env', 'PY5GMETA_CLOUD_DB_PORT') | default('3306', true) }}"
     cpu: "4"
     gpu: "false"
     memory: "16"
     storage: "1000"
 
   tasks:
+
+    - name: Verify required credentials are provided via the environment
+      ansible.builtin.assert:
+        that:
+          - auth_username | length > 0
+          - auth_password | length > 0
+          - auth_client_secret | length > 0
+          - broker_username | length > 0
+          - broker_password | length > 0
+          - broker_admin_password | length > 0
+          - mariadb_root_password | length > 0
+          - osm_username | length > 0
+          - osm_password | length > 0
+          - cloud_db_username | length > 0
+          - cloud_db_password | length > 0
+        fail_msg: >-
+          Missing credentials. Export PY5GMETA_USERNAME, PY5GMETA_PASSWORD,
+          PY5GMETA_CLIENT_SECRET, PY5GMETA_AMQP_USER, PY5GMETA_AMQP_PASSWORD,
+          PY5GMETA_ACTIVEMQ_WEB_PASSWORD, PY5GMETA_DB_ROOT_PASSWORD,
+          OSM_USER, OSM_PASSWORD, PY5GMETA_CLOUD_DB_USER and
+          PY5GMETA_CLOUD_DB_PASSWORD before running this playbook.
 
     - name: Determine if k3s has been installed
       ansible.builtin.stat:
@@ -114,10 +150,10 @@
                 labels:
                   app.kubernetes.io/managed-by: Helm
               stringData:
-                username: yourusername
-                password: yourpassword
-                ip: "10.2.0.5" 
-                port: "3306"
+                username: "{{ cloud_db_username }}"
+                password: "{{ cloud_db_password }}"
+                ip: "{{ cloud_db_ip }}"
+                port: "{{ cloud_db_port }}"
 
         - name: Deploy  the 5GMETA MEC Platform modules
           kubernetes.core.helm:
@@ -126,6 +162,20 @@
             create_namespace: false
             dependency_update: true
             chart_ref: /home/azureuser/mec-platform/deploy/helm/mec-platform-chart
+            values:
+              global:
+                mecplatform:
+                  broker:
+                    username: "{{ broker_username }}"
+                    password: "{{ broker_password }}"
+                    adminUsername: "{{ broker_admin_username }}"
+                    adminPassword: "{{ broker_admin_password }}"
+                mariadb:
+                  rootpassword: "{{ mariadb_root_password }}"
+              osm:
+                user: "{{ osm_username }}"
+                password: "{{ osm_password }}"
+                projectId: "{{ osm_project_id }}"
 
     - name: Get token for accessing 5GMETA Cloud Platform API
       ansible.builtin.uri:
@@ -140,8 +190,8 @@
           grant_type: password
           username: "{{ auth_username }}"
           password: "{{ auth_password }}"
-          client_id: 5gmeta_login
-          client_secret: ***REMOVED***
+          client_id: "{{ auth_client_id }}"
+          client_secret: "{{ auth_client_secret }}"
         creates: "{{ ansible_env.HOME }}/5gmeta/logs/services_registered"
       register: json_response
       changed_when: json_response.status | default(0) == 200

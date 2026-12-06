@@ -77,17 +77,35 @@ resources: {}
 
 env:
   - name: ACTIVEMQ_CONNECTION_USER
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: connection-user
   - name: ACTIVEMQ_CONNECTION_PASSWORD
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: connection-password
   - name: ACTIVEMQ_JMX_USER
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: jmx-user
   - name: ACTIVEMQ_JMX_PASSWORD
-    ***REMOVED***
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: jmx-password
   - name: ACTIVEMQ_WEB_USER
-    value: "admin"
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: web-user
   - name: ACTIVEMQ_WEB_PASSWORD
-    value: "***REMOVED***" 
+    valueFrom:
+      secretKeyRef:
+        name: message-broker-credentials
+        key: web-password
 
 autoscaling:
   enabled: false

@@ -1,3 +1,4 @@
+import os
 import sys
 import subprocess
 import requests
@@ -14,6 +15,20 @@ from openapi_server.models.instance_type import InstanceType#, InstanceTypeSchem
 # from openapi_server import util
 
 from sqlalchemy.sql import func
+
+def _osm_auth_body():
+    """OSM credentials come from the environment (osm-user-secret in Helm).
+
+    Never hardcode orchestrator credentials here.
+    """
+    missing = [name for name in ("OSM_USER", "OSM_PASSWORD") if not os.environ.get(name)]
+    if missing:
+        raise RuntimeError("Missing OSM credential environment variables: " + ", ".join(missing))
+    return json.dumps({
+        "username": os.environ["OSM_USER"],
+        "password": os.environ["OSM_PASSWORD"],
+        "project_id": os.environ.get("OSM_PROJECT_ID", "admin"),
+    })
 
 def post_instance(payload):  # noqa: E501
     """Deploy a pipeline instance
@@ -39,7 +54,7 @@ def post_instance(payload):  # noqa: E501
         # Get authorization token
         url = 'https://' + orchestrator_ip + '/osm/admin/v1/tokens'
         headers = {"Content-Type": "application/json"}
-        data = '***REMOVED***'
+        data = _osm_auth_body()
         response = requests.post(url, data=data, headers=headers, verify=False)
         yaml_response = yaml.safe_load(response.content)
         bearer = "Bearer " + yaml_response["id"]
@@ -289,7 +304,7 @@ def delete_instance(instance_id):  # noqa: E501
                 # Get authorization token
                 url = 'https://' + orchestrator_ip + '/osm/admin/v1/tokens'
                 headers = {"Content-Type": "application/json"}
-                data = '***REMOVED***'
+                data = _osm_auth_body()
                 response = requests.post(url, data=data, headers=headers, verify=False)
                 yaml_response = yaml.safe_load(response.content)
                 bearer = "Bearer " + yaml_response["id"]

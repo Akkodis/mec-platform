@@ -4,3 +4,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.tgz
+
+# Infra state and key material — never commit
+*.tfstate
+*.tfstate.*
+.terraform/
+*.pem
+*.key
