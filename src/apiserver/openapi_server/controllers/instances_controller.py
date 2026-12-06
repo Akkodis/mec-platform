@@ -16,6 +16,8 @@ from openapi_server.models.instance_type import InstanceType#, InstanceTypeSchem
 
 from sqlalchemy.sql import func
 
+from openapi_server.input_validation import is_valid_dns_label
+
 def _osm_auth_body():
     """OSM credentials come from the environment (osm-user-secret in Helm).
 
@@ -45,6 +47,11 @@ def post_instance(payload):  # noqa: E501
 
     if InstanceType.query.filter(InstanceType.type_name == payload["instance_type"]).one_or_none() is None:
         return "The selected instance type is not available on this Edge Server", 404
+
+    # datatype/instance_type become k8s namespace names and OSM JSON fields:
+    # validate them to prevent JSON injection and invalid namespaces.
+    if not is_valid_dns_label(payload["datatype"]) or not is_valid_dns_label(payload["instance_type"]):
+        return "Invalid datatype or instance_type", 400
 
     try:
         #orchestrator_ip = subprocess.getoutput("if [ -z $orchestratorip ]; then kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}'; else echo $orchestratorip; fi")
@@ -203,12 +210,26 @@ def post_instance(payload):  # noqa: E501
                         ]
                     }
 
-                    # Request to the orchestrator ip for deploying the pipeline
+                    # Request to the orchestrator ip for deploying the pipeline.
+                    # Body built as a dict + json.dumps (never string concatenation
+                    # of user input) to prevent JSON injection.
                     url = 'https://' + orchestrator_ip + '/osm/nslcm/v1/ns_instances_content'
                     headers = {'Content-Type': 'application/json', 'Authorization': bearer}
-                    #data = '{ "nsName": "' + payload["username"] + '-' + payload["datatype"] + '", "nsdId": "' + datatype_response[datatype_index]["_id"] + '", "vimAccountId": "' + vim_response[vim_index]["_id"] + '", "additionalParamsForVnf": [ { "member-vnf-index": "1", "additionalParamsForKdu": [ { "kdu_name": "' + payload["datatype"] + '", "k8s-namespace": "' + payload["username"] + '", "additionalParams": { "fullnameOverride": "' + payload["datatype"] + '-' + str(uuid.uuid1())[:8] + '" } } ] } ] }'
-                    #data = '{ "nsName": "' + re.sub('[\W_]+', '', payload["username"]) + '-' + payload["datatype"] + '-' + uid + '", "nsdId": "' + datatype_response[datatype_index]["_id"] + '", "vimAccountId": "' + vim_response[vim_index]["_id"] + '", "additionalParamsForVnf": [ { "member-vnf-index": "1", "additionalParamsForKdu": [ { "kdu_name": "' + payload["datatype"] + '", "k8s-namespace": "' + re.sub('[\W_]+', '', payload["username"]) + '-'  + payload["datatype"] + '-' + uid + '", "additionalParams": ' + json.dumps(values) + ' } ] } ] }'
-                    data = '{ "nsName": "' + payload["datatype"] + '-' + payload["instance_type"] + '", "nsdId": "' + datatype_response[datatype_index]["_id"] + '", "vimAccountId": "' + vim_response[vim_index]["_id"] + '", "additionalParamsForVnf": [ { "member-vnf-index": "1", "additionalParamsForKdu": [ { "kdu_name": "' + payload["datatype"] + '", "k8s-namespace": "' + payload["datatype"] + '-' + payload["instance_type"] + '", "additionalParams": ' + json.dumps(values) + ' } ] } ] }'
+                    ns_name = payload["datatype"] + '-' + payload["instance_type"]
+                    body = {
+                        "nsName": ns_name,
+                        "nsdId": datatype_response[datatype_index]["_id"],
+                        "vimAccountId": vim_response[vim_index]["_id"],
+                        "additionalParamsForVnf": [{
+                            "member-vnf-index": "1",
+                            "additionalParamsForKdu": [{
+                                "kdu_name": payload["datatype"],
+                                "k8s-namespace": ns_name,
+                                "additionalParams": values,
+                            }],
+                        }],
+                    }
+                    data = json.dumps(body)
                     print("     data: " + data, file=sys.stderr)
                     response = requests.post(url, data=data, headers=headers, verify=False)
                     orchestrator_response = yaml.safe_load(response.content)

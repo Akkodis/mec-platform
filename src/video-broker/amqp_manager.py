@@ -12,6 +12,7 @@ from proton.reactor import ApplicationEvent, Container, EventInjector
 from proton.handlers import MessagingHandler, TransactionHandler
 
 from udpvideo2amqp import UDP2AMQP
+from security_utils import sanitize_source_id, build_webrtc_rx_command
 
 ids = []
 ports = []
@@ -48,10 +49,17 @@ class Receiver(MessagingHandler):
 
             # Check that the video format is H.264 (other formats could be extended)
             if ((event.message.properties['dataType'] == "video") and (event.message.properties['dataSubType'] == "h264")):
+                # sourceId comes from an untrusted AMQP property: validate it
+                # before using it in subprocess arguments (command injection).
+                try:
+                    source_id = sanitize_source_id(event.message.properties['sourceId'])
+                except ValueError as err:
+                    print("Rejecting message: %s" % err)
+                    return
                 # Forward received UDP + H.264 stream into a UDP stream in the 5000-5999 port range
-                port = ( int(float(event.message.properties['sourceId'])) % 1000 ) + 5000
-                # Launch the receiver
-                command = './webrtcRX --self-id=%s --report-period=0 --disable-ssl --server="ws://localhost:8443" --udp=%i' %("peer"+str(event.message.properties['sourceId']), port)
+                port = ( int(source_id) % 1000 ) + 5000
+                # Launch the receiver (argument list, never shell=True)
+                command = build_webrtc_rx_command(source_id, port)
 
                 # Get the FPS attribute
                 framerate = event.message.properties['dataSampleRate']
@@ -60,8 +68,8 @@ class Receiver(MessagingHandler):
                 parsers.append(parser)
 
                 # Store the objects to manage them later
-                print('command: '+command)      
-                prx = subprocess.Popen(command,shell=True)
+                print('command: '+' '.join(command))
+                prx = subprocess.Popen(command)
                 ids.append(event.message.properties['sourceId'])
                 ports.append(port)
                 prxs.append(prx)
